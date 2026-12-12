@@ -84,6 +84,12 @@ For example, LSI CPU has following script:
 
 The `iverilog.cf` file contains list of Verilog files to be added to desing (to be compiled and simulated).
 
+## FuseSoC
+
+The repository is a [FuseSoC](https://fusesoc.readthedocs.io/) library: each CPU is a core with a Wishbone
+master interface, and a SoC library core provides the PDP-11 peripherals. See [docs/fusesoc.md](docs/fusesoc.md)
+for the setup, the list of cores, simulation and how to use them in your own project.
+
 ## Supported FPGA development boards
 
 The synchronous models are planned to be run (and appropriate sample projects to be included in repo) on the following Development Kits:
