@@ -1,0 +1,129 @@
+CAPI=2:
+name: 1801bm1:cpu11:soc_qa7:1.0.0
+description: PDP-11 CPU SoC for the QMTech QA7 board (Artix-7 XC7A35T), one CPU per target
+
+# QMTech QA7 core board with the daughter board (LEDs, buttons, 7-segment, UART).
+# The top is xen/qa7/rtl/qa7_top.v, it instantiates the SoC wrapper wbc_<cpu>
+# from the wbc_lib core and the RAM module defined in the same file.
+#
+#   fusesoc run --target=vm2 1801bm1:cpu11:soc_qa7        # Vivado required
+#
+# Each target selects the CPU (flag cpu_<name>) and sets the same defines as the
+# xen/qa7/rtl/<cpu>_defs.v files do (system clock, PLL, RAM size). The test
+# program image is xen/tst/<cpu>.mem (see docs/fusesoc.md). The t11 target is
+# new, there is no xen/qa7/qa7-t11.tcl project for it.
+
+filesets:
+  rtl:
+    files:
+      - qa7/rtl/xpll.v
+      - qa7/rtl/ram_sp_nc.v
+      - qa7/rtl/qa7_top.v
+    file_type: verilogSource
+    depend: ["1801bm1:cpu11:wbc_lib"]
+
+  # config.v as a source file flagged as a global include by the Tcl script
+  config:
+    files:
+      - lib/config.v: {file_type: verilogSource}
+      - qa7/syn/global_include.tcl: {file_type: tclSource}
+      - qa7/syn/impl_strategy.tcl: {file_type: tclSource}
+
+  constraints:
+    files:
+      - qa7/syn/qa7.xdc: {file_type: xdc}
+
+targets:
+  default: &default
+    filesets: [config, rtl, constraints]
+    default_tool: vivado
+    toplevel: qa7_top
+    tools:
+      vivado:
+        part: xc7a35tftg256-1
+
+  vm1:
+    <<: *default
+    description: VM1 SoC at 125 MHz
+    flags: {cpu_vm1: true}
+    parameters: [CONFIG_WBC_CPU=wbc_vm1, CONFIG_CPU_VM1=true, CONFIG_WBC_MEM=wbc_mem, CONFIG_PLL_125=true, CONFIG_WBC_PLL=qa7_pll125, CONFIG_SYS_CLOCK=125_000_000, CONFIG_OSC_CLOCK=50_000_000]
+
+  vm2:
+    <<: *default
+    description: VM2 SoC at 105 MHz
+    flags: {cpu_vm2: true}
+    parameters: [CONFIG_WBC_CPU=wbc_vm2, CONFIG_CPU_VM2=true, CONFIG_WBC_MEM=wbc_mem, CONFIG_PLL_105=true, CONFIG_WBC_PLL=qa7_pll105, CONFIG_SYS_CLOCK=105_000_000, CONFIG_OSC_CLOCK=50_000_000]
+
+  vm3:
+    <<: *default
+    description: VM3 SoC at 75 MHz
+    flags: {cpu_vm3: true}
+    parameters: [CONFIG_WBC_CPU=wbc_vm3, CONFIG_CPU_VM3=true, CONFIG_WBC_MEM=wbc_mem_32k, CONFIG_MEM_32K=true, CONFIG_PLL_75=true, CONFIG_WBC_PLL=qa7_pll75, CONFIG_SYS_CLOCK=75_000_000, CONFIG_OSC_CLOCK=50_000_000]
+
+  lsi:
+    <<: *default
+    description: LSI SoC at 85 MHz
+    flags: {cpu_lsi: true}
+    parameters: [CONFIG_WBC_CPU=wbc_lsi, CONFIG_CPU_LSI=true, CONFIG_WBC_MEM=wbc_mem, CONFIG_PLL_85=true, CONFIG_WBC_PLL=qa7_pll85, CONFIG_SYS_CLOCK=85_000_000, CONFIG_OSC_CLOCK=50_000_000, 'LSI11_FILE_MICROM="all_22b.rom"']
+
+  f11:
+    <<: *default
+    description: F11 SoC at 100 MHz
+    flags: {cpu_f11: true}
+    parameters: [CONFIG_WBC_CPU=wbc_f11, CONFIG_CPU_F11=true, CONFIG_WBC_MEM=wbc_mem_32k, CONFIG_MEM_32K=true, CONFIG_PLL_100=true, CONFIG_WBC_PLL=qa7_pll100, CONFIG_SYS_CLOCK=100_000_000, CONFIG_OSC_CLOCK=50_000_000, 'F11_FILE_MICROM_000="000.rom"', 'F11_FILE_MICROM_001="001.rom"', 'F11_FILE_MICROM_002="002.rom"']
+
+  am4:
+    <<: *default
+    description: AM4 SoC at 85 MHz
+    flags: {cpu_am4: true}
+    parameters: [CONFIG_WBC_CPU=wbc_am4, CONFIG_CPU_AM4=true, CONFIG_WBC_MEM=wbc_mem, CONFIG_PLL_85=true, CONFIG_WBC_PLL=qa7_pll85, CONFIG_SYS_CLOCK=85_000_000, CONFIG_OSC_CLOCK=50_000_000, 'M4_FILE_MICROM="mc.rom"']
+
+  t11:
+    <<: *default
+    description: T11 SoC at 75 MHz
+    flags: {cpu_t11: true}
+    parameters: [CONFIG_WBC_CPU=wbc_t11, CONFIG_CPU_T11=true, CONFIG_WBC_MEM=wbc_mem, CONFIG_PLL_75=true, CONFIG_WBC_PLL=qa7_pll75, CONFIG_SYS_CLOCK=75_000_000, CONFIG_OSC_CLOCK=50_000_000]
+
+parameters:
+  CONFIG_WBC_MEM:
+    datatype: str
+    description: RAM module name, defined in qa7_top.v (wbc_mem or wbc_mem_32k)
+    paramtype: vlogdefine
+  CONFIG_MEM_32K:
+    datatype: bool
+    description: 32K bytes RAM (16K words), 16K bytes (8K words) otherwise
+    paramtype: vlogdefine
+  CONFIG_WBC_PLL:
+    datatype: str
+    description: System PLL module name from xpll.v
+    paramtype: vlogdefine
+  CONFIG_SYS_CLOCK:
+    datatype: str
+    description: System clock in Hz
+    paramtype: vlogdefine
+  CONFIG_OSC_CLOCK:
+    datatype: str
+    description: Oscillator clock in Hz
+    paramtype: vlogdefine
+  CONFIG_PLL_75:
+    datatype: bool
+    description: Select the 75 MHz PLL in xpll.v
+    paramtype: vlogdefine
+  CONFIG_PLL_85:
+    datatype: bool
+    description: Select the 85 MHz PLL in xpll.v
+    paramtype: vlogdefine
+  CONFIG_PLL_100:
+    datatype: bool
+    description: Select the 100 MHz PLL in xpll.v
+    paramtype: vlogdefine
+  CONFIG_PLL_105:
+    datatype: bool
+    description: Select the 105 MHz PLL in xpll.v
+    paramtype: vlogdefine
+  CONFIG_PLL_125:
+    datatype: bool
+    description: Select the 125 MHz PLL in xpll.v
+    paramtype: vlogdefine
+
+# vim: set syntax=yaml shiftwidth=2 tabstop=2 softtabstop=2 expandtab:
