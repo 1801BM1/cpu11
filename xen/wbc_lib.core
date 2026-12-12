@@ -1,0 +1,241 @@
+CAPI=2:
+name: 1801bm1:cpu11:wbc_lib:1.0.0
+description: PDP-11 Wishbone SoC library - CPU wrappers, reset, UART, vector interrupt controller
+
+# The wbc_<cpu> modules (xen/lib/wbc_<cpu>.v) are Wishbone SoC cores:
+# CPU + system reset/timers + UART + vector interrupt controller + RAM.
+#
+# Select the CPU with the flag cpu_<name> (vm1 vm2 vm3 lsi f11 am4 t11), e.g. in
+# the consuming core's target:   flags: {cpu_vm3: true}
+# The flag pulls in the matching 1801bm1:cpu11:<cpu> core and wrapper.
+# Then set the macros the board/top uses to instantiate it:
+#   CONFIG_WBC_CPU=wbc_<name>    module name, used as `CONFIG_WBC_CPU cpu (...)
+#   CONFIG_CPU_<NAME>=1          CPU type (selects the test image names)
+# Targets cpu_<name> of this core set them as an example.
+#
+# The wrappers instantiate a RAM module wbc_mem (wbc_mem_32k for vm3 and f11)
+# that the board must provide. Use fileset mem_generic (flag mem_generic)
+# for a simple behavioral one for simulation.
+
+filesets:
+  inc:
+    files:
+      - lib/config.v: {is_include_file: true}
+      # directory, from which ../../lib/config.v (see the wrappers) resolves
+      - lib/fusesoc/wbc_incdir.vh: {is_include_file: true}
+    file_type: verilogSource
+
+  # config.v as a source file, compiled first (flag config_first). Tools like
+  # Quartus carry the macros over to the following files, they need it as a
+  # project source before the wrappers; the include directory is not enough
+  config_src:
+    files:
+      - lib/config.v
+    file_type: verilogSource
+
+  common:
+    files:
+      - lib/wbc_rst.v
+      - lib/wbc_uart.v
+      - lib/wbc_vic.v
+    file_type: verilogSource
+
+  mem_generic:
+    files:
+      - lib/fusesoc/wbc_mem_generic.v
+    file_type: verilogSource
+
+  tb:
+    files:
+      - lib/fusesoc/wbc_tb.v
+    file_type: verilogSource
+
+  cpu_vm1:
+    files: [lib/wbc_vm1.v]
+    file_type: verilogSource
+    depend: [1801bm1:cpu11:vm1]
+
+  cpu_vm2:
+    files: [lib/wbc_vm2.v]
+    file_type: verilogSource
+    depend: [1801bm1:cpu11:vm2]
+
+  cpu_vm3:
+    files: [lib/wbc_vm3.v]
+    file_type: verilogSource
+    depend: [1801bm1:cpu11:vm3]
+
+  cpu_lsi:
+    files: [lib/wbc_lsi.v]
+    file_type: verilogSource
+    depend: [1801bm1:cpu11:lsi]
+
+  cpu_f11:
+    files: [lib/wbc_f11.v]
+    file_type: verilogSource
+    depend: [1801bm1:cpu11:f11]
+
+  cpu_am4:
+    files: [lib/wbc_am4.v]
+    file_type: verilogSource
+    depend: [1801bm1:cpu11:am4]
+
+  cpu_t11:
+    files: [lib/wbc_t11.v]
+    file_type: verilogSource
+    depend: [1801bm1:cpu11:t11]
+
+  testmem_vm1:
+    files:
+      - tst/vm1.mem: {file_type: mem, copyto: vm1.mem}
+
+  testmem_vm2:
+    files:
+      - tst/vm2.mem: {file_type: mem, copyto: vm2.mem}
+
+  testmem_vm3:
+    files:
+      - tst/vm3.mem: {file_type: mem, copyto: vm3.mem}
+
+  testmem_lsi:
+    files:
+      - tst/lsi.mem: {file_type: mem, copyto: lsi.mem}
+
+  testmem_f11:
+    files:
+      - tst/f11.mem: {file_type: mem, copyto: f11.mem}
+
+  testmem_am4:
+    files:
+      - tst/am4.mem: {file_type: mem, copyto: am4.mem}
+
+  testmem_t11:
+    files:
+      - tst/t11.mem: {file_type: mem, copyto: t11.mem}
+
+targets:
+  default:
+    filesets: ["config_first? (config_src)", inc, common, "mem_generic? (mem_generic)", "cpu_vm1? (cpu_vm1)", "cpu_vm1? (testmem_vm1)", "cpu_vm2? (cpu_vm2)", "cpu_vm2? (testmem_vm2)", "cpu_vm3? (cpu_vm3)", "cpu_vm3? (testmem_vm3)", "cpu_lsi? (cpu_lsi)", "cpu_lsi? (testmem_lsi)", "cpu_f11? (cpu_f11)", "cpu_f11? (testmem_f11)", "cpu_am4? (cpu_am4)", "cpu_am4? (testmem_am4)", "cpu_t11? (cpu_t11)", "cpu_t11? (testmem_t11)"]
+    # parameters a consuming core can set by name in its target
+    parameters: [CONFIG_WBC_CPU, CONFIG_CPU_VM1, CONFIG_CPU_VM2, CONFIG_CPU_VM3, CONFIG_CPU_LSI, CONFIG_CPU_F11, CONFIG_CPU_AM4, CONFIG_CPU_T11, CONFIG_BAUD_RATE, CONFIG_TIMER_TICK]
+
+  # Example: simulate the vm1 SoC with the generic RAM
+  cpu_vm1:
+    filesets: [inc, common, mem_generic, cpu_vm1, testmem_vm1, tb]
+    flags: {cpu_vm1: true, mem_generic: true}
+    toplevel: wbc_tb
+    default_tool: icarus
+    parameters: [CONFIG_WBC_CPU=wbc_vm1, CONFIG_CPU_VM1=true, CONFIG_BAUD_RATE=921600]
+    tools:
+      icarus:
+        iverilog_options: [-g2005]
+
+  # Example: simulate the vm2 SoC with the generic RAM
+  cpu_vm2:
+    filesets: [inc, common, mem_generic, cpu_vm2, testmem_vm2, tb]
+    flags: {cpu_vm2: true, mem_generic: true}
+    toplevel: wbc_tb
+    default_tool: icarus
+    parameters: [CONFIG_WBC_CPU=wbc_vm2, CONFIG_CPU_VM2=true, CONFIG_BAUD_RATE=921600]
+    tools:
+      icarus:
+        iverilog_options: [-g2005]
+
+  # Example: simulate the vm3 SoC with the generic RAM
+  cpu_vm3:
+    filesets: [inc, common, mem_generic, cpu_vm3, testmem_vm3, tb]
+    flags: {cpu_vm3: true, mem_generic: true}
+    toplevel: wbc_tb
+    default_tool: icarus
+    parameters: [CONFIG_WBC_CPU=wbc_vm3, CONFIG_CPU_VM3=true, CONFIG_BAUD_RATE=921600]
+    tools:
+      icarus:
+        iverilog_options: [-g2005]
+
+  # Example: simulate the lsi SoC with the generic RAM
+  cpu_lsi:
+    filesets: [inc, common, mem_generic, cpu_lsi, testmem_lsi, tb]
+    flags: {cpu_lsi: true, mem_generic: true}
+    toplevel: wbc_tb
+    default_tool: icarus
+    parameters: [CONFIG_WBC_CPU=wbc_lsi, CONFIG_CPU_LSI=true, CONFIG_BAUD_RATE=921600, 'LSI11_FILE_MICROM="all_22b.rom"']
+    tools:
+      icarus:
+        iverilog_options: [-g2005]
+
+  # Example: simulate the f11 SoC with the generic RAM
+  cpu_f11:
+    filesets: [inc, common, mem_generic, cpu_f11, testmem_f11, tb]
+    flags: {cpu_f11: true, mem_generic: true}
+    toplevel: wbc_tb
+    default_tool: icarus
+    parameters: [CONFIG_WBC_CPU=wbc_f11, CONFIG_CPU_F11=true, CONFIG_BAUD_RATE=921600, 'F11_FILE_MICROM_000="000.rom"', 'F11_FILE_MICROM_001="001.rom"', 'F11_FILE_MICROM_002="002.rom"']
+    tools:
+      icarus:
+        iverilog_options: [-g2005]
+
+  # Example: simulate the am4 SoC with the generic RAM
+  cpu_am4:
+    filesets: [inc, common, mem_generic, cpu_am4, testmem_am4, tb]
+    flags: {cpu_am4: true, mem_generic: true}
+    toplevel: wbc_tb
+    default_tool: icarus
+    parameters: [CONFIG_WBC_CPU=wbc_am4, CONFIG_CPU_AM4=true, CONFIG_BAUD_RATE=921600, 'M4_FILE_MICROM="mc.rom"']
+    tools:
+      icarus:
+        iverilog_options: [-g2005]
+
+  # Example: simulate the t11 SoC with the generic RAM
+  cpu_t11:
+    filesets: [inc, common, mem_generic, cpu_t11, testmem_t11, tb]
+    flags: {cpu_t11: true, mem_generic: true}
+    toplevel: wbc_tb
+    default_tool: icarus
+    parameters: [CONFIG_WBC_CPU=wbc_t11, CONFIG_CPU_T11=true, CONFIG_BAUD_RATE=921600, CONFIG_TIMER_TICK=200]
+    tools:
+      icarus:
+        iverilog_options: [-g2005]
+
+parameters:
+  CONFIG_TIMER_TICK:
+    datatype: int
+    description: System timer tick in microseconds (the t11 target uses a short one to see the timer interrupt)
+    paramtype: vlogdefine
+  CONFIG_BAUD_RATE:
+    datatype: int
+    description: Console UART baud rate (the simulation targets use the maximal one)
+    paramtype: vlogdefine
+  CONFIG_WBC_CPU:
+    datatype: str
+    description: Name of the wrapper module to instantiate (wbc_vm1 .. wbc_t11)
+    paramtype: vlogdefine
+  CONFIG_CPU_VM1:
+    datatype: bool
+    description: CPU type selector, sets the test image names in config.v
+    paramtype: vlogdefine
+  CONFIG_CPU_VM2:
+    datatype: bool
+    description: CPU type selector, sets the test image names in config.v
+    paramtype: vlogdefine
+  CONFIG_CPU_VM3:
+    datatype: bool
+    description: CPU type selector, sets the test image names in config.v
+    paramtype: vlogdefine
+  CONFIG_CPU_LSI:
+    datatype: bool
+    description: CPU type selector, sets the test image names in config.v
+    paramtype: vlogdefine
+  CONFIG_CPU_F11:
+    datatype: bool
+    description: CPU type selector, sets the test image names in config.v
+    paramtype: vlogdefine
+  CONFIG_CPU_AM4:
+    datatype: bool
+    description: CPU type selector, sets the test image names in config.v
+    paramtype: vlogdefine
+  CONFIG_CPU_T11:
+    datatype: bool
+    description: CPU type selector, sets the test image names in config.v
+    paramtype: vlogdefine
+
+# vim: set syntax=yaml shiftwidth=2 tabstop=2 softtabstop=2 expandtab:

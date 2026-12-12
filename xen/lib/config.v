@@ -18,6 +18,7 @@
 //`define CONFIG_CPU_LSI      1
 //`define CONFIG_CPU_AM4      1
 //`define CONFIG_CPU_F11      1
+//`define CONFIG_CPU_T11      1
 //
 `ifndef CONFIG_WBC_MEM
 `define CONFIG_WBC_MEM wbc_mem
@@ -151,6 +152,12 @@
 `define CPU_TEST_MEMF "../../tst/f11.mem"
 `define CPU_TEST_MEMN "f11.mem"
 `endif
+
+`ifdef CONFIG_CPU_T11
+`define CPU_TEST_FILE "../../tst/t11.mif"
+`define CPU_TEST_MEMF "../../tst/t11.mem"
+`define CPU_TEST_MEMN "t11.mem"
+`endif
 `endif
 //______________________________________________________________________________
 //
@@ -184,6 +191,14 @@
 //
 `define CONFIG_START_ADDR_OPTIONS        16'o000000
 //
+// t11: start address selector (the BSEL pins, sampled at reset):
+//  000 - 140000, 001 - 100000, 010 - 040000, 011 - 020000,
+//  100 - 010000, 101 - 000000, 110 - 173000, 111 - 172000
+//
+`ifndef CONFIG_T11_START_SEL
+`define CONFIG_T11_START_SEL            3'b101
+`endif
+//
 // M4, F11 and LSI-11 boot mode
 //
 // 00 - start reserved MicROM
@@ -200,11 +215,15 @@
 //
 // Test UART baud rate
 //
+`ifndef CONFIG_BAUD_RATE
 `define CONFIG_BAUD_RATE                  115200
+`endif
 //
 // System timer tick in microseconds
 //
+`ifndef CONFIG_TIMER_TICK
 `define CONFIG_TIMER_TICK                 20000
+`endif
 
 //______________________________________________________________________________
 //
