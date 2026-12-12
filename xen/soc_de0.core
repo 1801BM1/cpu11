@@ -1,0 +1,182 @@
+CAPI=2:
+name: 1801bm1:cpu11:soc_de0:1.0.0
+description: PDP-11 CPU SoC for the Terasic DE0 board (Cyclone III EP3C16), one CPU per target
+
+# Terasic DE0 board. The top is xen/de0/rtl/de0_top.v, it instantiates the SoC
+# wrapper wbc_<cpu> from the wbc_lib core and uses the Altera megafunctions of
+# xen/de0/rtl/de0_alib.v (PLLs, RAM) and <cpu>_alib.v (CPU RAMs).
+#
+#   fusesoc run --target=vm2 1801bm1:cpu11:soc_de0        # Quartus required
+#
+# The pin locations and the fitter options are taken from xen/de0/syn/de0.qsf by
+# de0_settings.tcl. The flag ram_vendor makes the CPU cores leave out their
+# generic RAM models, the flag config_first compiles lib/config.v ahead of the
+# wrappers (the Quartus project did it as well). The test program image is
+# xen/tst/<cpu>.mif, loaded into the RAM at configuration time.
+#
+# String macros (memory file names) are set by de0/syn/de0_macros_<cpu>.tcl: the Quartus
+# project script written by FuseSoC does not escape the quotes of macro values.
+# The ROM file name defines of the CPU cores are therefore not set in the targets.
+#
+# The target clocks are choices, they are not verified by a Quartus run. The T-11
+# is not supported: de0_top.v does not instantiate wbc_t11.
+
+filesets:
+  rtl:
+    files:
+      - de0/rtl/de0_top.v
+      - de0/rtl/de0_alib.v
+    file_type: verilogSource
+    depend: ["1801bm1:cpu11:wbc_lib"]
+
+  # Altera megafunction RAMs of the CPUs, replace the generic ones
+  ram_vm1:
+    files:
+      - de0/rtl/vm1_alib.v: {file_type: verilogSource}
+      - lib/vm1_reg.mif: {file_type: user, copyto: vm1_reg.mif}
+  ram_vm3:
+    files: [de0/rtl/vm3_alib.v]
+    file_type: verilogSource
+  ram_f11:
+    files: [de0/rtl/f11_alib.v]
+    file_type: verilogSource
+
+  settings:
+    files:
+      - de0/syn/de0.qsf: {file_type: user}
+      - de0/syn/de0_settings.tcl: {file_type: tclSource}
+
+  macros_vm1:
+    files:
+      - de0/syn/de0_macros_vm1.tcl: {file_type: tclSource}
+
+  testmif_vm1:
+    files:
+      - tst/vm1.mif: {file_type: user, copyto: vm1.mif}
+
+  macros_vm2:
+    files:
+      - de0/syn/de0_macros_vm2.tcl: {file_type: tclSource}
+
+  testmif_vm2:
+    files:
+      - tst/vm2.mif: {file_type: user, copyto: vm2.mif}
+
+  macros_vm3:
+    files:
+      - de0/syn/de0_macros_vm3.tcl: {file_type: tclSource}
+
+  testmif_vm3:
+    files:
+      - tst/vm3.mif: {file_type: user, copyto: vm3.mif}
+
+  macros_lsi:
+    files:
+      - de0/syn/de0_macros_lsi.tcl: {file_type: tclSource}
+
+  testmif_lsi:
+    files:
+      - tst/lsi.mif: {file_type: user, copyto: lsi.mif}
+
+  macros_f11:
+    files:
+      - de0/syn/de0_macros_f11.tcl: {file_type: tclSource}
+
+  testmif_f11:
+    files:
+      - tst/f11.mif: {file_type: user, copyto: f11.mif}
+
+  macros_am4:
+    files:
+      - de0/syn/de0_macros_am4.tcl: {file_type: tclSource}
+
+  testmif_am4:
+    files:
+      - tst/am4.mif: {file_type: user, copyto: am4.mif}
+
+  sdc_50:
+    files:
+      - de0/syn/de0-050.sdc: {file_type: SDC}
+
+  sdc_75:
+    files:
+      - de0/syn/de0-075.sdc: {file_type: SDC}
+
+  sdc_100:
+    files:
+      - de0/syn/de0-100.sdc: {file_type: SDC}
+
+targets:
+  default: &default
+    default_tool: quartus
+    toplevel: de0
+    tools:
+      quartus:
+        family: Cyclone III
+        device: EP3C16F484C6
+
+  vm1:
+    <<: *default
+    description: VM1 SoC at 100 MHz
+    filesets: [rtl, ram_vm1, macros_vm1, testmif_vm1, settings, sdc_100]
+    flags: {cpu_vm1: true, ram_vendor: true, config_first: true}
+    parameters: [CONFIG_WBC_CPU=wbc_vm1, CONFIG_CPU_VM1=true]
+
+  vm2:
+    <<: *default
+    description: VM2 SoC at 100 MHz
+    filesets: [rtl, macros_vm2, testmif_vm2, settings, sdc_100]
+    flags: {cpu_vm2: true, ram_vendor: true, config_first: true}
+    parameters: [CONFIG_WBC_CPU=wbc_vm2, CONFIG_CPU_VM2=true]
+
+  vm3:
+    <<: *default
+    description: VM3 SoC at 100 MHz
+    filesets: [rtl, ram_vm3, macros_vm3, testmif_vm3, settings, sdc_100]
+    flags: {cpu_vm3: true, ram_vendor: true, config_first: true}
+    parameters: [CONFIG_WBC_CPU=wbc_vm3, CONFIG_CPU_VM3=true]
+
+  lsi:
+    <<: *default
+    description: LSI SoC at 75 MHz
+    filesets: [rtl, macros_lsi, testmif_lsi, settings, sdc_75]
+    flags: {cpu_lsi: true, ram_vendor: true, config_first: true}
+    parameters: [CONFIG_WBC_CPU=wbc_lsi, CONFIG_CPU_LSI=true, CONFIG_PLL_75=true, CONFIG_WBC_PLL=de0_pll75]
+
+  f11:
+    <<: *default
+    description: F11 SoC at 100 MHz
+    filesets: [rtl, ram_f11, macros_f11, testmif_f11, settings, sdc_100]
+    flags: {cpu_f11: true, ram_vendor: true, config_first: true}
+    parameters: [CONFIG_WBC_CPU=wbc_f11, CONFIG_CPU_F11=true]
+
+  am4:
+    <<: *default
+    description: AM4 SoC at 50 MHz
+    filesets: [rtl, macros_am4, testmif_am4, settings, sdc_50]
+    flags: {cpu_am4: true, ram_vendor: true, config_first: true}
+    parameters: [CONFIG_WBC_CPU=wbc_am4, CONFIG_CPU_AM4=true, CONFIG_PLL_50=true, CONFIG_WBC_PLL=de0_pll50]
+
+parameters:
+  CPU_TEST_FILE:
+    datatype: str
+    description: Memory initialization file of the RAM (altsyncram), a .mif
+    paramtype: vlogdefine
+  VM1_REG_MIF:
+    datatype: str
+    description: Memory initialization file of the VM1 register file RAM
+    paramtype: vlogdefine
+  CONFIG_WBC_PLL:
+    datatype: str
+    description: Not used by de0_top.v, it only disables the default 100 MHz PLL of config.v
+    paramtype: vlogdefine
+  CONFIG_PLL_50:
+    datatype: bool
+    description: Select the 50 MHz PLL de0_pll50
+    paramtype: vlogdefine
+  CONFIG_PLL_75:
+    datatype: bool
+    description: Select the 75 MHz PLL de0_pll75
+    paramtype: vlogdefine
+
+# vim: set syntax=yaml shiftwidth=2 tabstop=2 softtabstop=2 expandtab:

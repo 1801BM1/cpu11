@@ -86,7 +86,11 @@ module vm1_vcram (
       altsyncram_component.clock_enable_output_a = "BYPASS",
       altsyncram_component.clock_enable_output_b = "BYPASS",
       altsyncram_component.indata_reg_b = "CLOCK0",
+`ifdef VM1_REG_MIF
+      altsyncram_component.init_file = `VM1_REG_MIF,
+`else
       altsyncram_component.init_file = "../../lib/vm1_reg.mif",
+`endif
       altsyncram_component.intended_device_family = "Cyclone III",
       altsyncram_component.lpm_type = "altsyncram",
       altsyncram_component.numwords_a = 64,
