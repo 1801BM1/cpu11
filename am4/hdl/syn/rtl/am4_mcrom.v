@@ -29,7 +29,11 @@ begin
    begin
       rom[i] = 56'h00000000000000;
    end
+`ifdef M4_FILE_MICROM
+   $readmemh(`M4_FILE_MICROM, rom);
+`else
    $readmemh("../../../../rom/mc.rom", rom);
+`endif
 #1 q = 56'h00000000000000;
 end
 

@@ -20,7 +20,11 @@ reg [21:0] q;
 
 initial
 begin
+`ifdef LSI11_FILE_MICROM
+   $readmemb(`LSI11_FILE_MICROM, rom);
+`else
    $readmemb("../../../../rom/all_22b.rom", rom);
+`endif
 end
 
 always @ (posedge pin_clk)

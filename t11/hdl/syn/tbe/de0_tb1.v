@@ -4,7 +4,7 @@
 // Testbench for the T11 replica, native bus version
 //______________________________________________________________________________
 //
-`include "../../tbe/config.v"
+`include "config.v"
 
 module memory
 (
@@ -28,7 +28,11 @@ begin
    begin
       mem[i] = 16'h0000;
    end
+`ifdef SIM_CONFIG_TEST_FILE
+   $readmemh(`SIM_CONFIG_TEST_FILE, mem);
+`else
    $readmemh("../../../../tst/out/test.mem", mem);
+`endif
 end
 endmodule
 

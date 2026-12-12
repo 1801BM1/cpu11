@@ -44,7 +44,11 @@ begin
    begin
       mem[i] = 16'h0000;
    end
+`ifdef SIM_CONFIG_TEST_FILE
+   $readmemh(`SIM_CONFIG_TEST_FILE, mem);
+`else
    $readmemh("../../../../tst/out/test.mem", mem);
+`endif
 end
 endmodule
 
